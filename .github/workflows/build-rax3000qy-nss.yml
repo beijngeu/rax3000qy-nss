@@ -1,0 +1,101 @@
+name: Build RAX3000QY NSS
+
+# CMCC RAX3000-Q/QY (IPQ5018 + QCA8337) 的 NSS 硬件加速固件
+# 树来自 kuncy7/openwrt-nss-edma（c3po-tag-8021q），本仓库额外启用：
+#   - cmcc_rax3000q 的设备树挂上 ipq5018-nss.dtsi
+#   - ddns-go（上游 aarch64 静态二进制，自带 9876 网页）
+#   - IPv6 双栈默认配置
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ c3po-tag-8021q ]
+    paths-ignore: [ 'README*', '*.md' ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-rax3000qy-nss
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h / | tail -1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bzip2 g++ gawk gcc git libncurses-dev \
+            make rsync unzip bc cpio flex bison autoconf automake libtool pkg-config \
+            zlib1g-dev libssl-dev libelf-dev device-tree-compiler python3 python3-pyelftools \
+            swig file xxd wget subversion mercurial
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Feeds
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Load configuration
+        run: |
+          cp rax3000qy-nss.config .config
+          make defconfig
+          echo "----- 设备 -----"
+          grep '^CONFIG_TARGET.*DEVICE.*=y' .config
+          grep -q '^CONFIG_TARGET_qualcommax_ipq50xx_DEVICE_cmcc_rax3000q=y' .config \
+            || { echo "::error::cmcc_rax3000q 没有被选中"; exit 1; }
+          grep -q '^CONFIG_PACKAGE_ddns-go=y' .config \
+            || { echo "::error::ddns-go 没有被选中"; exit 1; }
+
+      - name: Download sources
+        run: |
+          make download -j8 || make download -j8
+          find dl -size -1024c -exec ls -l {} \; || true
+          find dl -size -1024c -exec rm -f {} \; || true
+
+      - name: Compile
+        run: |
+          echo "$(nproc) 线程编译"
+          make -j$(nproc) || make -j1 || make -j1 V=s
+
+      - name: List output
+        run: |
+          ls -lh bin/targets/qualcommax/ipq50xx/ || true
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: rax3000qy-nss-firmware
+          path: bin/targets/qualcommax/ipq50xx/
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: rax3000qy-nss-${{ github.run_number }}
+          name: RAX3000QY NSS 固件 #${{ github.run_number }}
+          body: |
+            CMCC RAX3000Q/QY（IPQ5018 + QCA8337）· qualcommax/ipq50xx
+            - NSS 硬件加速（NAT/PPPoE/VLAN/Wi-Fi offload，LOW 内存档 + 12.2 固件）
+            - ddns-go（`http://<路由器IP>:9876`）
+            - IPv6 双栈默认开启
+            刷机：`openwrt-qualcommax-ipq50xx-cmcc_rax3000q-squashfs-sysupgrade.bin`
+          files: |
+            bin/targets/qualcommax/ipq50xx/*.bin
+            bin/targets/qualcommax/ipq50xx/*.ubi
+            bin/targets/qualcommax/ipq50xx/*.itb
+            bin/targets/qualcommax/ipq50xx/sha256sums*
+          fail_on_unmatched_files: false

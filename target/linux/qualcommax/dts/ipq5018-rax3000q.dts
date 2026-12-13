@@ -4,6 +4,7 @@
 
 #include "ipq5018.dtsi"
 #include "ipq5018-ess.dtsi"
+#include "ipq5018-nss.dtsi"
 #include "ipq5018-qcn6122.dtsi"
 
 #include <dt-bindings/gpio/gpio.h>
@@ -353,4 +354,9 @@
 	qcom,ath11k-fw-memory-mode = <1>;
 	qcom,bdf-addr = <0x4d100000>;
 	qcom,m3-dump-addr = <0x4df00000>;
+};
+
+/* 256 MB 机型：NSS 共享内存从默认 16 MB 收到 8 MB，与其它 256M 板一致 */
+&nss_region {
+	reg = <0x0 0x40000000 0x0 0x800000>;
 };
