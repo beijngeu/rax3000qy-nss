@@ -319,41 +319,32 @@
 	};
 };
 
-//256M RAM is too small for ath11k, so WiFi is disabled to prevent OOM.
+/*
+ * 这台 256 MB 机器的 Wi-Fi 保持关闭：
+ * 本树没有 cmcc_rax3000q 的板级校准数据（ipq-wifi 里没有该型号），
+ * ath11k 无法加载 board-2.bin，开了也起不来，还白占 20 MB 内存。
+ * 节点里的 rproc 标签已从旧的多 PD 写法（q6_wcss_pd1/pd2）改为
+ * 本树使用的单 PD（q6v5_wcss），否则 dtc 因标签不存在而拒绝生成 dtb。
+ */
 
 &q6v5_wcss {
 	status = "disabled";
-	/* The QCN6102 radio should map to UPD ID 2. Without       */
-	/* bootargs, the firmware will expect it to be on UPD ID 3 */
-
-	boot-args = </*       type: */ 0x2 /* PCIE1 */
-		     /*     length: */ 4
-		     /*      PD id: */ 2
-		     /* reset GPIO: */ 27
-		     /*   reserved: */ 0 0>;
-
 };
 
 &wifi {
-	// IPQ5018
 	status = "disabled";
 
-	qcom,rproc = <&q6_wcss_pd1>;
-	qcom,calibration-variant = "CMCC-RAX3000Q";
+	qcom,rproc = <&q6v5_wcss>;
+	qcom,ath11k-calibration-variant = "CMCC-RAX3000Q";
 	qcom,ath11k-fw-memory-mode = <1>;
-	qcom,bdf-addr = <0x4c400000>;
 };
 
 &wifi1 {
-	// QCN6102 5G
 	status = "disabled";
 
-	qcom,rproc = <&q6_wcss_pd2>;
-	qcom,userpd-subsys-name = "q6v5_wcss_userpd2";
-	qcom,calibration-variant = "CMCC-RAX3000Q";
+	qcom,rproc = <&q6v5_wcss>;
+	qcom,ath11k-calibration-variant = "CMCC-RAX3000Q";
 	qcom,ath11k-fw-memory-mode = <1>;
-	qcom,bdf-addr = <0x4d100000>;
-	qcom,m3-dump-addr = <0x4df00000>;
 };
 
 /* 256 MB 机型：NSS 共享内存从默认 16 MB 收到 8 MB，与其它 256M 板一致 */
