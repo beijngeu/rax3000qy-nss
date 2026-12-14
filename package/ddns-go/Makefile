@@ -35,6 +35,12 @@ define Package/ddns-go/description
   管理界面: http://<路由器IP>:9876
 endef
 
+# 上游 tarball 里已经是编好的静态二进制，没有任何编译动作
+
+define Build/Compile
+	true
+endef
+
 define Package/ddns-go/install
 	$(INSTALL_DIR) $(1)/usr/bin
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/ddns-go $(1)/usr/bin/ddns-go

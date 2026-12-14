@@ -61,6 +61,14 @@ jobs:
           grep -q '^CONFIG_PACKAGE_ddns-go=y' .config \
             || { echo "::error::ddns-go 没有被选中"; exit 1; }
 
+      - name: Restore source archives
+        uses: actions/cache@v4
+        with:
+          path: dl
+          key: dl-rax3000qy-${{ github.run_id }}
+          restore-keys: |
+            dl-rax3000qy-
+
       - name: Download sources
         run: |
           make download -j8 || make download -j8
@@ -71,6 +79,13 @@ jobs:
         run: |
           echo "$(nproc) 线程编译"
           make -j$(nproc) || make -j1 || make -j1 V=s
+
+      - name: Save source archives
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: dl
+          key: dl-rax3000qy-${{ github.run_id }}
 
       - name: List output
         run: |
