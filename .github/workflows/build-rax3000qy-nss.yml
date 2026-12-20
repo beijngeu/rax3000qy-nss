@@ -41,7 +41,7 @@ jobs:
             swig file xxd wget subversion mercurial
 
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -62,7 +62,7 @@ jobs:
             || { echo "::error::ddns-go 没有被选中"; exit 1; }
 
       - name: Restore source archives
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: dl
           key: dl-rax3000qy-${{ github.run_id }}
@@ -82,7 +82,7 @@ jobs:
 
       - name: Save source archives
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: dl
           key: dl-rax3000qy-${{ github.run_id }}
@@ -92,7 +92,7 @@ jobs:
           ls -lh bin/targets/qualcommax/ipq50xx/ || true
 
       - name: Upload firmware
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rax3000qy-nss-firmware
           path: bin/targets/qualcommax/ipq50xx/
